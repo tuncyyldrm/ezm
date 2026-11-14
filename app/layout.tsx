@@ -5,6 +5,7 @@ import Link from "next/link";
 import "./globals.css";
 import { getBaseUrl } from '@/lib/site';
 import ConsentGoogleAnalytics from "@/components/ConsentGoogleAnalytics";
+import SiteAnalyticsTracker from "@/components/SiteAnalyticsTracker";
 import PushSubscriptionControl from "@/components/PushSubscriptionControl";
 import StorefrontShell from "@/components/StorefrontShell";
 
@@ -163,6 +164,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-full flex flex-col bg-gray-50 text-gray-900 selection:bg-blue-500 selection:text-white overflow-x-hidden"
       >
+        <SiteAnalyticsTracker />
         <ConsentGoogleAnalytics
           gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? ""}
           siteHost={new URL(getBaseUrl()).hostname}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase, Product } from '@/lib/supabase';
 import ProductImage from '@/components/ProductImage';
 import { createTurkishSearchPattern } from '@/lib/search';
+import { sendAnalyticsEvent } from '@/components/SiteAnalyticsTracker';
 
 export default function SearchBar() {
   const [query, setQuery] = useState('');
@@ -138,6 +139,7 @@ export default function SearchBar() {
 
         setResults(unique);
         setIsOpen(unique.length > 0);
+        sendAnalyticsEvent('search', { term: trimmed, resultCount: unique.length });
       } catch (err) {
         console.error('Arama hatası:', err);
         if (active) setResults([]);
