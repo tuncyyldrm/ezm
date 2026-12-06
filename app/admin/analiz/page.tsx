@@ -3,8 +3,22 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 
+type LiveVisitor = {
+  visitor_id: string;
+  path: string;
+  page_title: string;
+  device_type: string;
+  ip: string;
+  location: string;
+  last_seen: string;
+};
+
 type AnalyticsReport = {
   active_visitors?: number;
+  live_visitors?: LiveVisitor[];
+  whatsapp_total?: number;
+  whatsapp_clicks?: Array<{ path: string; sku: string; count: number }>;
+  locations?: Array<{ name: string; views: number }>;
   totals: { views: number; visitors: number; sessions: number };
   daily: Array<{ date: string; views: number }>;
   top_pages: Array<{ path: string; views: number; title?: string }>;
@@ -127,7 +141,7 @@ export default function AnalyticsPage() {
     { label: "Toplam Görüntüleme", value: totals.views, icon: "👁️", color: "from-blue-600 to-indigo-600", note: "Tüm sayfa ziyaretleri" },
     { label: "Tekil Ziyaretçi", value: totals.visitors, icon: "👤", color: "from-violet-600 to-purple-600", note: "Farklı tekil cihazlar" },
     { label: "Ziyaret Oturumu", value: totals.sessions, icon: "🔗", color: "from-emerald-600 to-teal-600", note: "Başlatılan oturumlar" },
-    { label: "Gezinme Derinliği", value: `${viewsPerSession} s/oturum`, icon: "⚡", color: "from-amber-500 to-orange-600", note: "Oturum başına sayfa" },
+    { label: "WhatsApp Tıklaması", value: report?.whatsapp_total ?? 0, icon: "💬", color: "from-green-500 to-emerald-600", note: `Ort. ${viewsPerSession} s/oturum` },
   ];
 
   return (
@@ -258,8 +272,94 @@ export default function AnalyticsPage() {
         </div>
       </section>
 
-      {/* Sıralamalar (Top Ürünler, Aramalar, Cihazlar, Kaynaklar) */}
+      {/* Canlı Ziyaretçi & Sayfa Takibi */}
+      <section className="rounded-3xl border border-blue-100 bg-white p-6 shadow-sm">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-bold text-slate-800">
+              <span className="h-2.5 w-2.5 rounded-full bg-blue-500 animate-ping"></span>
+              Canlı Sayfa Takibi (Son 15 Dakika)
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Şu anda sitede aktif olan ziyaretçilerin bulunduğu sayfalar, IP ve tahmini konumları
+            </p>
+          </div>
+          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+            {report?.live_visitors?.length ?? 0} aktif kişi
+          </span>
+        </div>
+
+        {report?.live_visitors?.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 text-slate-400">
+                  <th className="pb-2 font-semibold">Bulunduğu Sayfa</th>
+                  <th className="pb-2 font-semibold">Konum (Tahmini)</th>
+                  <th className="pb-2 font-semibold">IP Adresi</th>
+                  <th className="pb-2 font-semibold">Cihaz</th>
+                  <th className="pb-2 font-semibold text-right">Son Aktivite</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {report.live_visitors.map((v) => (
+                  <tr key={v.visitor_id} className="hover:bg-slate-50/70">
+                    <td className="py-2.5 pr-3 max-w-[260px] truncate">
+                      <Link
+                        href={v.path}
+                        target="_blank"
+                        className="font-semibold text-indigo-600 hover:underline"
+                        title={v.page_title}
+                      >
+                        {v.path}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 pr-3 text-slate-600">{v.location}</td>
+                    <td className="py-2.5 pr-3 font-mono text-slate-500">{v.ip}</td>
+                    <td className="py-2.5 pr-3 text-slate-600">
+                      {({ mobile: "📱 Mobil", desktop: "💻 Masaüstü", tablet: "📟 Tablet" } as Record<string, string>)[
+                        v.device_type
+                      ] || v.device_type}
+                    </td>
+                    <td className="py-2.5 text-right text-slate-400">
+                      {new Date(v.last_seen).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="py-6 text-center text-xs text-slate-400">
+            Son 15 dakika içinde aktif ziyaretçi bulunmuyor.
+          </p>
+        )}
+      </section>
+
+      {/* Sıralamalar (Top Ürünler, WhatsApp, Aramalar, Lokasyonlar, Cihazlar, Kaynaklar) */}
       <div className="grid gap-6 lg:grid-cols-2">
+        <RankingCard
+          title="En Çok WhatsApp'tan Sorulan Ürünler"
+          icon="💬"
+          items={(report?.whatsapp_clicks ?? []).map((w) => ({
+            label: w.sku ? `${w.sku} (${w.path})` : w.path,
+            subLabel: w.sku ? `Ürün: ${w.sku}` : w.path === "/" ? "Ana Sayfa / Sipariş Hattı" : w.path,
+            value: w.count,
+            href: w.path,
+          }))}
+          isLink={true}
+          emptyText="Bu dönemde henüz WhatsApp butonuna tıklama kaydedilmedi."
+        />
+
+        <RankingCard
+          title="Tahmini Lokasyonlar (Şehir / Ülke)"
+          icon="📍"
+          items={(report?.locations ?? []).map((loc) => ({
+            label: loc.name,
+            value: loc.views,
+          }))}
+          emptyText="Henüz konum verisi bulunmuyor (Canlı Vercel ortamında otomatik dolar)."
+        />
         <RankingCard
           title="En Çok İncelenen Ürünler ve Sayfalar"
           icon="🔥"

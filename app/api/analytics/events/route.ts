@@ -4,8 +4,31 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 
 const BOT_PATTERN = /bot|crawler|spider|crawling|preview|headless|phantom|crawl|fetcher|lighthouse|mediapartners|slurp/i;
-const EVENT_NAMES = new Set(["page_view", "search"]);
+const EVENT_NAMES = new Set(["page_view", "search", "page_leave"]);
 const DEVICE_TYPES = new Set(["mobile", "tablet", "desktop"]);
+
+function getClientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first.slice(0, 45);
+  }
+  const realIp = request.headers.get("x-real-ip");
+  return realIp ? realIp.trim().slice(0, 45) : "";
+}
+
+function getLocationInfo(request: Request): { country: string; city: string } {
+  const country = (request.headers.get("x-vercel-ip-country") || "").trim().slice(0, 8);
+  let city = (request.headers.get("x-vercel-ip-city") || "").trim();
+  if (city) {
+    try {
+      city = decodeURIComponent(city);
+    } catch {
+      // olduğu gibi bırak
+    }
+  }
+  return { country, city: city.slice(0, 60) };
+}
 
 function getServiceClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -56,6 +79,9 @@ export async function POST(request: Request) {
     referrer?: string;
     term?: string;
     resultCount?: number;
+    action?: string;
+    sku?: string;
+    label?: string;
   };
 
   try {
@@ -94,6 +120,12 @@ export async function POST(request: Request) {
   const pageTitle = typeof input.pageTitle === "string" ? input.pageTitle.trim().slice(0, 160) : "";
 
   const metadata: Record<string, string | number> = {};
+  const clientIp = getClientIp(request);
+  const { country, city } = getLocationInfo(request);
+  if (clientIp) metadata.ip = clientIp;
+  if (country) metadata.country = country;
+  if (city) metadata.city = city;
+
   if (eventName === "search" && typeof input.term === "string") {
     const cleanTerm = input.term.trim().slice(0, 80);
     if (cleanTerm) {
@@ -101,6 +133,14 @@ export async function POST(request: Request) {
       if (typeof input.resultCount === "number" && Number.isFinite(input.resultCount)) {
         metadata.result_count = Math.max(0, Math.min(input.resultCount, 10000));
       }
+    }
+  } else if (eventName === "page_leave" && input.action === "whatsapp_click") {
+    metadata.action = "whatsapp_click";
+    if (typeof input.sku === "string" && input.sku.trim()) {
+      metadata.sku = input.sku.trim().slice(0, 80);
+    }
+    if (typeof input.label === "string" && input.label.trim()) {
+      metadata.label = input.label.trim().slice(0, 80);
     }
   }
 

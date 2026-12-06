@@ -41,7 +41,10 @@ function getDeviceType(): "mobile" | "tablet" | "desktop" {
   return "desktop";
 }
 
-export function sendAnalyticsEvent(eventName: "page_view" | "search", details: Record<string, unknown>) {
+export function sendAnalyticsEvent(
+  eventName: "page_view" | "search" | "page_leave",
+  details: Record<string, unknown>
+) {
   if (typeof window === "undefined") return;
 
   const pathname = window.location.pathname;
@@ -97,6 +100,36 @@ export default function SiteAnalyticsTracker() {
 
     return () => clearTimeout(timer);
   }, [pathname]);
+
+  // Tüm WhatsApp (wa.me) buton tıklamalarını otomatik yakala
+  useEffect(() => {
+    const handleDocumentClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest?.('a[href*="wa.me"]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+
+      const currentPath = window.location.pathname;
+      if (currentPath.startsWith("/admin") || currentPath === "/login") return;
+
+      let sku = "";
+      if (currentPath.startsWith("/product/")) {
+        try {
+          sku = decodeURIComponent(currentPath.replace("/product/", "").split("/")[0] || "");
+        } catch {
+          sku = "";
+        }
+      }
+
+      sendAnalyticsEvent("page_leave", {
+        action: "whatsapp_click",
+        sku,
+        label: (anchor.textContent || "").trim().slice(0, 80),
+      });
+    };
+
+    document.addEventListener("click", handleDocumentClick, { capture: true });
+    return () => document.removeEventListener("click", handleDocumentClick, { capture: true });
+  }, []);
 
   return null;
 }

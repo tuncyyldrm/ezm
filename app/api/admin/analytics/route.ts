@@ -108,19 +108,104 @@ export async function GET(request: Request) {
       });
     }
 
-    // Canlı aktif kullanıcıları hesapla (Son 15 dakika içinde gezinen tekil kişiler)
+    // Canlı aktif kullanıcıları ve son sayfalarını hesapla (Son 15 dakika)
     const fifteenMinAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    const { data: liveEvents } = await supabase
-      .from("site_analytics_events")
-      .select("visitor_id")
-      .gte("created_at", fifteenMinAgo);
+    const [liveRes, waRes, locRes] = await Promise.all([
+      supabase
+        .from("site_analytics_events")
+        .select("visitor_id, path, page_title, device_type, metadata, created_at")
+        .gte("created_at", fifteenMinAgo)
+        .order("created_at", { ascending: false })
+        .limit(200),
+      supabase
+        .from("site_analytics_events")
+        .select("path, metadata")
+        .eq("event_name", "page_leave")
+        .contains("metadata", { action: "whatsapp_click" })
+        .gte("created_at", startDate.toISOString())
+        .lte("created_at", endDate.toISOString())
+        .limit(1000),
+      supabase
+        .from("site_analytics_events")
+        .select("metadata")
+        .eq("event_name", "page_view")
+        .gte("created_at", startDate.toISOString())
+        .lte("created_at", endDate.toISOString())
+        .limit(2000),
+    ]);
 
-    const activeVisitors = new Set((liveEvents || []).map((e) => e.visitor_id)).size;
+    // 1. Canlı ziyaretçiler (her visitor_id için en son olay)
+    const liveMap = new Map<
+      string,
+      {
+        visitor_id: string;
+        path: string;
+        page_title: string;
+        device_type: string;
+        ip: string;
+        location: string;
+        last_seen: string;
+      }
+    >();
+
+    for (const row of liveRes.data || []) {
+      if (liveMap.has(row.visitor_id)) continue;
+      const meta = (row.metadata || {}) as Record<string, string>;
+      const locParts = [meta.city, meta.country].filter(Boolean);
+      liveMap.set(row.visitor_id, {
+        visitor_id: row.visitor_id,
+        path: row.path,
+        page_title: row.page_title || row.path,
+        device_type: row.device_type || "desktop",
+        ip: meta.ip || "-",
+        location: locParts.length ? locParts.join(", ") : "Bilinmiyor",
+        last_seen: row.created_at,
+      });
+    }
+    const liveVisitors = Array.from(liveMap.values());
+
+    // 2. WhatsApp tıklama analizi
+    const waMap = new Map<string, { path: string; sku: string; count: number }>();
+    let whatsappTotal = 0;
+    for (const row of waRes.data || []) {
+      whatsappTotal++;
+      const meta = (row.metadata || {}) as Record<string, string>;
+      const sku = meta.sku || "";
+      const key = sku || row.path || "/";
+      const existing = waMap.get(key);
+      if (existing) {
+        existing.count++;
+      } else {
+        waMap.set(key, { path: row.path || "/", sku, count: 1 });
+      }
+    }
+    const whatsappClicks = Array.from(waMap.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 15);
+
+    // 3. Tahmini lokasyon dağılımı
+    const locMap = new Map<string, number>();
+    for (const row of locRes.data || []) {
+      const meta = (row.metadata || {}) as Record<string, string>;
+      const locParts = [meta.city, meta.country].filter(Boolean);
+      if (locParts.length) {
+        const label = locParts.join(", ");
+        locMap.set(label, (locMap.get(label) || 0) + 1);
+      }
+    }
+    const locations = Array.from(locMap.entries())
+      .map(([name, views]) => ({ name, views }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 10);
 
     return NextResponse.json({
       analytics: {
         ...data,
-        active_visitors: activeVisitors,
+        active_visitors: liveVisitors.length,
+        live_visitors: liveVisitors,
+        whatsapp_total: whatsappTotal,
+        whatsapp_clicks: whatsappClicks,
+        locations,
         top_pages: rawPages,
       },
       period,
