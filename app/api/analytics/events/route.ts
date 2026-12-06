@@ -14,20 +14,45 @@ function getClientIp(request: Request): string {
     if (first) return first.slice(0, 45);
   }
   const realIp = request.headers.get("x-real-ip");
-  return realIp ? realIp.trim().slice(0, 45) : "";
+  if (realIp) return realIp.trim().slice(0, 45);
+  const cfIp = request.headers.get("cf-connecting-ip");
+  return cfIp ? cfIp.trim().slice(0, 45) : "";
 }
 
-function getLocationInfo(request: Request): { country: string; city: string } {
-  const country = (request.headers.get("x-vercel-ip-country") || "").trim().slice(0, 8);
-  let city = (request.headers.get("x-vercel-ip-city") || "").trim();
-  if (city) {
-    try {
-      city = decodeURIComponent(city);
-    } catch {
-      // olduğu gibi bırak
-    }
+// Sunucu tarafı bellek içi IP -> Konum önbelleği (aynı IP için tekrar sorgu atmaz)
+const geoCache = new Map<string, { country: string; city: string; expiresAt: number }>();
+
+async function resolveIpLocation(ip: string): Promise<{ country: string; city: string }> {
+  if (!ip || ip === "::1" || ip.startsWith("127.") || ip.startsWith("192.168.") || ip.startsWith("10.")) {
+    return { country: "", city: "" };
   }
-  return { country, city: city.slice(0, 60) };
+
+  const cached = geoCache.get(ip);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { country: cached.country, city: cached.city };
+  }
+
+  try {
+    const res = await fetch(`http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,city&lang=tr`, {
+      signal: AbortSignal.timeout(1500),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { status?: string; country?: string; city?: string };
+      if (data.status === "success") {
+        const result = {
+          country: (data.country || "").slice(0, 40),
+          city: (data.city || "").slice(0, 60),
+        };
+        if (geoCache.size > 1000) geoCache.clear();
+        geoCache.set(ip, { ...result, expiresAt: Date.now() + 6 * 3600 * 1000 });
+        return result;
+      }
+    }
+  } catch {
+    // Zaman aşımı veya ağ hatasında isteği yavaşlatma, boş dön
+  }
+
+  return { country: "", city: "" };
 }
 
 function getServiceClient() {
@@ -121,7 +146,7 @@ export async function POST(request: Request) {
 
   const metadata: Record<string, string | number> = {};
   const clientIp = getClientIp(request);
-  const { country, city } = getLocationInfo(request);
+  const { country, city } = await resolveIpLocation(clientIp);
   if (clientIp) metadata.ip = clientIp;
   if (country) metadata.country = country;
   if (city) metadata.city = city;

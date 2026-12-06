@@ -102,7 +102,7 @@ function RankingCard({
 }
 
 export default function AnalyticsPage() {
-  const [period, setPeriod] = useState<string>("7");
+  const [period, setPeriod] = useState<string>("today");
   const [loading, setLoading] = useState<boolean>(true);
   const [report, setReport] = useState<AnalyticsReport | null>(null);
   const [error, setError] = useState<string>("");
