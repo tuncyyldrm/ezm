@@ -1,10 +1,10 @@
 ﻿import type { Metadata } from "next";
 import Link from "next/link";
 import InstallAppCard from "@/components/InstallAppCard";
-import { getAbsoluteUrl } from "@/lib/site";
+import { getAbsoluteUrl, safeJsonLd } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "İletişim | EZM Oto Yedek Parça & Aksesuar",
+  title: "İletişim",
   description:
     "EZM Oto Yedek Parça iletişim bilgileri. Isparta Sanayi Sitesi adresimiz, WhatsApp hızlı sipariş hattımız, Trendyol ve N11 mağazalarımız ile parça sorgulama desteği.",
   keywords: [
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     "Trendyol EZM OTO",
   ],
   openGraph: {
-    title: "İletişim | EZM Oto Yedek Parça & Aksesuar",
+    title: "İletişim | EZM OTO",
     description:
       "Bize telefon, WhatsApp, Trendyol veya N11 mağazamızdan ulaşabilirsiniz.",
     url: getAbsoluteUrl("/iletisim"),
@@ -103,7 +103,7 @@ export default function IletisimPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(contactSchema),
+          __html: safeJsonLd(contactSchema),
         }}
       />
 

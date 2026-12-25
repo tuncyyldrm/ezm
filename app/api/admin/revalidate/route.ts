@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { hasSameOrigin } from "@/lib/push-server";
 
 export const runtime = "nodejs";
 
@@ -24,11 +25,14 @@ async function isAuthorizedAdmin() {
   });
 
   const { data } = await authClient.auth.getUser();
-  const role = data.user?.app_metadata?.role || data.user?.user_metadata?.role;
-  return role === "admin";
+  return data.user?.app_metadata?.role === "admin";
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) {
+    return NextResponse.json({ error: "İstek kaynağı doğrulanamadı." }, { status: 403 });
+  }
+
   const isAdmin = await isAuthorizedAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Bu işlem için admin yetkisi gerekir." }, { status: 403 });

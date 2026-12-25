@@ -3,7 +3,7 @@ import Link from "next/link";
 import NotificationLinkRedirect from "@/components/NotificationLinkRedirect";
 
 export const metadata: Metadata = {
-  title: "Bağlantı açılıyor | EZM OTO",
+  title: "Bağlantı açılıyor",
   robots: {
     index: false,
     follow: false,

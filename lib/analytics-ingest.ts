@@ -54,6 +54,29 @@ function getHeaderLocation(request: Request): { country: string; city: string } 
 // Sunucu tarafı bellek içi IP -> Konum önbelleği (başarısız sorguları da kısa süre önbellekler)
 const geoCache = new Map<string, { country: string; city: string; expiresAt: number }>();
 
+// Sunucu tarafı hafif rate-limit (IP başına dakikada en fazla 60 olay)
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_EVENTS = 60;
+
+function isRateLimited(ip: string): boolean {
+  if (!ip) return false;
+  const now = Date.now();
+  if (rateLimitMap.size > 2000) {
+    for (const [key, entry] of rateLimitMap.entries()) {
+      if (entry.resetAt <= now) rateLimitMap.delete(key);
+    }
+    if (rateLimitMap.size > 2000) rateLimitMap.clear();
+  }
+  const existing = rateLimitMap.get(ip);
+  if (!existing || existing.resetAt <= now) {
+    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return false;
+  }
+  existing.count += 1;
+  return existing.count > RATE_LIMIT_MAX_EVENTS;
+}
+
 async function resolveIpLocation(
   request: Request,
   ip: string
@@ -83,16 +106,16 @@ async function resolveIpLocation(
 
   try {
     const res = await fetch(
-      `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,city&lang=tr`,
+      `https://ipwho.is/${encodeURIComponent(ip)}?lang=tr`,
       { signal: AbortSignal.timeout(1200) }
     );
     if (res.ok) {
       const data = (await res.json()) as {
-        status?: string;
+        success?: boolean;
         country?: string;
         city?: string;
       };
-      if (data.status === "success") {
+      if (data.success) {
         const result = {
           country: normalizeCountry(data.country || ""),
           city: (data.city || "").trim().slice(0, 60),
@@ -151,6 +174,14 @@ export async function handleAnalyticsIngest(request: Request) {
     return NextResponse.json(
       { status: "ignored_bot" },
       { status: 202, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
+  const clientIp = getClientIp(request);
+  if (isRateLimited(clientIp)) {
+    return NextResponse.json(
+      { error: "Çok fazla istek gönderildi." },
+      { status: 429, headers: { "Cache-Control": "no-store" } }
     );
   }
 
@@ -228,7 +259,6 @@ export async function handleAnalyticsIngest(request: Request) {
     typeof input.pageTitle === "string" ? input.pageTitle.trim().slice(0, 160) : "";
 
   const metadata: Record<string, string | number> = {};
-  const clientIp = getClientIp(request);
   const { country, city } = await resolveIpLocation(request, clientIp);
   if (clientIp) metadata.ip = clientIp;
   if (country) metadata.country = country;

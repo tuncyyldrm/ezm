@@ -19,3 +19,7 @@ export function getBaseUrl(): string {
 export function getAbsoluteUrl(path = '/') {
   return new URL(path, `${getBaseUrl()}/`).toString();
 }
+
+export function safeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}

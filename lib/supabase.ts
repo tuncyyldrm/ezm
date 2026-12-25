@@ -3,7 +3,11 @@ import { createBrowserClient } from '@supabase/ssr'; // 🌟 Değişen kısım
 
 // --- BROWSER / BUILD GÜVENLİĞİ ---
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://erntysmhwfxkrtegirds.supabase.co';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVybnR5c21od2Z4a3J0ZWdpcmRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NjkxMTUsImV4cCI6MjA5NjM0NTExNX0.LZi6sW4OVa8bLMj_et8PSxiG6LHxeY-oSB2gm696D5U';
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+
+export const SUPABASE_URL = supabaseUrl;
+export const PRODUCT_IMAGES_URL = `${supabaseUrl}/storage/v1/object/public/product-images`;
+export const BLOG_IMAGES_URL = `${supabaseUrl}/storage/v1/object/public/blog-images`;
 
 // --- BAĞLANTI (Çerez ve Oturum Yönetimli Modern Yapı) ---
 const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey); // 🌟 Değişen kısım
@@ -92,7 +96,8 @@ const db = {
   },
   
   insert: async <T>(table: Table, data: Record<string, unknown> | Array<Record<string, unknown>>) => {
-    const { data: result, error } = await supabase.from(table).insert(data as never).select().single();
+    const query = supabase.from(table).insert(data as never).select();
+    const { data: result, error } = Array.isArray(data) ? await query : await query.single();
     if (error) throw error;
     return result as T;
   },
@@ -138,9 +143,13 @@ export const productService = {
   update: async (id: number, data: Record<string, unknown>, codes: Array<{ code_type: 'OEM' | 'MUADIL' | 'URETICI'; code_value: string }>, brandIds: number[], image?: File) => {
     const nextData = { ...data } as Record<string, unknown>;
     if (image) {
-      const old = await db.getById<Product>('products', id, 'image_url');
-      if (old?.image_url) await storage.delete(old.image_url);
-      nextData.image_url = await storage.upload(image, `products/${String(nextData.sku ?? old.sku)}.${image.name.split('.').pop()}`);
+      const old = await db.getById<Product>('products', id, 'sku, image_url');
+      const nextPath = `products/${String(nextData.sku ?? old.sku)}.${image.name.split('.').pop()}`;
+      const newUrl = await storage.upload(image, nextPath);
+      nextData.image_url = newUrl;
+      if (old?.image_url && old.image_url !== newUrl) {
+        await storage.delete(old.image_url);
+      }
     }
     
     await db.update('products', id, nextData);
@@ -218,7 +227,7 @@ export const uploadProductImage = (file: File, sku: string) =>
   storage.upload(file, `products/${sku}.${file.name.split('.').pop()}`);
 
 export const uploadCategoryImage = (file: File, slug: string) => 
-  storage.upload(file, `categories/${slug}.${file.name.split('.').pop()}`);
+  storage.upload(file, `${slug}.${file.name.split('.').pop()}`);
 
 export const deleteImage = (url: string) => storage.delete(url);
 export const deleteProductImage = deleteImage;

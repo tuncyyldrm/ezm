@@ -46,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const categoryRoutes: MetadataRoute.Sitemap = (categories || [])
       .filter((category) => category.slug && category.is_active !== false)
       .map((category) => ({
-        url: `${baseUrl}/${category.slug}`,
+        url: `${baseUrl}/${encodeURIComponent(category.slug)}`,
         lastModified: category.updated_at ? new Date(category.updated_at) : new Date(),
         changeFrequency: 'weekly',
         priority: 0.8,
@@ -61,7 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const blogRoutes: MetadataRoute.Sitemap = (blogPosts || [])
       .filter((post) => post.slug)
       .map((post) => ({
-        url: `${baseUrl}/blog/${post.slug}`,
+        url: `${baseUrl}/blog/${encodeURIComponent(post.slug)}`,
         lastModified: post.updated_at ? new Date(post.updated_at) : (post.published_at ? new Date(post.published_at) : new Date()),
         changeFrequency: 'weekly',
         priority: 0.7,
@@ -107,7 +107,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const productRoutes: MetadataRoute.Sitemap = allProducts
       .filter((product) => product.sku)
       .map((product) => ({
-        url: `${baseUrl}/product/${product.sku}`, // Karışık/büyük/küçük harf orijinal SKU
+        url: `${baseUrl}/product/${encodeURIComponent(product.sku)}`, // Karışık/büyük/küçük harf orijinal SKU
         lastModified: product.created_at ? new Date(product.created_at) : new Date(),
         changeFrequency: 'weekly',
         priority: 0.6,

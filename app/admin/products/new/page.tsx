@@ -4,14 +4,14 @@
 import Image from "next/image";
 import { useState, useEffect, Suspense, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { supabase, PRODUCT_IMAGES_URL } from "@/lib/supabase";
 import { normalizeSearchText } from "@/lib/search";
 import { compressImage } from "@/lib/image-compress";
 import { triggerRevalidate } from "@/lib/revalidate-client";
 
 export const dynamic = 'force-dynamic';
 
-const BUCKET_URL = "https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/product-images";
+const BUCKET_URL = PRODUCT_IMAGES_URL;
 
 type CategoryOption = {
   id: number;
@@ -191,7 +191,7 @@ function ProductFormContent() {
 
       // Canlı site önbelleğini anında tazele
       const sku = formData.sku.trim().toUpperCase();
-      void triggerRevalidate(`/product/${sku}`);
+      void triggerRevalidate(`/product/${encodeURIComponent(sku)}`);
       void triggerRevalidate("/");
       void triggerRevalidate("/sitemap.xml");
 

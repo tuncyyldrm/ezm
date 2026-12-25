@@ -2,11 +2,10 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, BLOG_IMAGES_URL } from "@/lib/supabase";
 import { triggerRevalidate } from "@/lib/revalidate-client";
 
-const BUCKET_URL =
-  "https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/blog-images";
+const BUCKET_URL = BLOG_IMAGES_URL;
 
 type BlogPost = {
   id: number;

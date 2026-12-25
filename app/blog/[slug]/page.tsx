@@ -2,11 +2,11 @@ import { cache } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getAbsoluteUrl } from "@/lib/site";
-import { supabase } from "@/lib/supabase";
+import { getAbsoluteUrl, safeJsonLd } from "@/lib/site";
+import { sanitizeBlogHtml } from "@/lib/sanitize-html";
+import { supabase, BLOG_IMAGES_URL } from "@/lib/supabase";
 
-const BUCKET_URL =
-  "https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/blog-images";
+const BUCKET_URL = BLOG_IMAGES_URL;
 
 type Props = {
   params: Promise<{
@@ -154,9 +154,7 @@ export default async function BlogDetailPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
-            jsonLd
-          ),
+          __html: safeJsonLd(jsonLd),
         }}
       />
 
@@ -235,7 +233,7 @@ export default async function BlogDetailPage({
           <div
             className="blog-content"
             dangerouslySetInnerHTML={{
-              __html: post.content,
+              __html: sanitizeBlogHtml(post.content || ""),
             }}
           />
 

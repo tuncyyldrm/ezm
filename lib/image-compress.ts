@@ -1,5 +1,5 @@
 /**
- * Tarayıcı tarafında görselleri otomatik boyutlandırıp WebP formatına sıkıştırır.
+ * Tarayıcı tarafında görselleri otomatik boyutlandırıp JPEG formatına sıkıştırır.
  * Supabase Storage kotasının dolmasını ve yükleme gecikmelerini önler.
  */
 export async function compressImage(
@@ -48,7 +48,9 @@ export async function compressImage(
           return;
         }
 
-        // Arka planı şeffaf olan PNG'ler için temiz çizim
+        // Arka planı şeffaf olan PNG'ler JPEG'de siyah görünmesin diye beyaz zemin uygula
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
 
         canvas.toBlob(

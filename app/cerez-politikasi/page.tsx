@@ -1,65 +1,71 @@
 import React from 'react';
 
 export const metadata = {
-  title: 'Çerez Politikası | EZM OTO',
+  title: 'Çerez Politikası',
   description: 'EZM OTO yedek parça kataloğu web sitesi çerez politikası ve aydınlatma metni.',
+  alternates: {
+    canonical: '/cerez-politikasi',
+  },
 };
 
 export default function CookiePolicyPage() {
   return (
-    <main className="mx-auto max-w-4xl px-4 py-12 md:py-20 text-gray-800 dark:text-gray-200">
-      <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-4xl">
+    <main className="mx-auto max-w-4xl px-4 py-12 md:py-20 text-gray-800">
+      <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
         Çerez Politikası
       </h1>
-      <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-        Son Güncelleme: 06 Eylül 2026
+      <p className="mt-2 text-sm text-gray-500">
+        Son Güncelleme: 25 Aralık 2026
       </p>
 
-      <hr className="my-8 border-gray-200 dark:border-gray-800" />
+      <hr className="my-8 border-gray-200" />
 
       <div className="space-y-6 text-sm leading-relaxed">
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-            1. Çerez (Cookie) Nedir?
+          <h2 className="text-lg font-semibold text-gray-900 mb-2">
+            1. Çerez (Cookie) ve Yerel Depolama Nedir?
           </h2>
           <p>
-            Çerezler, bir web sitesini ziyaret ettiğinizde bilgisayarınızda veya mobil cihazınızda (akıllı telefon, tablet gibi) depolanan küçük salt metin dosyalarıdır. Bu dosyalar, sitemizi daha verimli kullanabilmeniz ve kişiselleştirilmiş bir deneyim yaşayabilmeniz adına tarayıcınız tarafından saklanır.
+            Çerezler ve yerel depolama kayıtları, bir web sitesini ziyaret ettiğinizde tarayıcınızda saklanan küçük metin bilgileridir. Bu kayıtlar, sitenin sağlıklı çalışması, tercihlerinizin hatırlanması ve katalog kullanımının iyileştirilmesi amacıyla kullanılır.
           </p>
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-            2. Hangi Çerezleri Ne Amaçla Kullanıyoruz?
+          <h2 className="text-lg font-semibold text-gray-900 mb-2">
+            2. Hangi Verileri Ne Amaçla İşliyoruz?
           </h2>
           <p className="mb-3">
-            Sitemiz analiz tercihinizi tarayıcınızın yerel depolama alanında hatırlar. “Kabul Et” seçiminizden sonra Google Analytics 4 (GA4), site kullanımını ve trafik kaynaklarını ölçmek için devreye girer. GA4 verileri Google tarafından işlenir; yönetim raporları yalnızca yetkili yöneticiler tarafından görüntülenebilir.
+            Sitemizde iki farklı ölçüm katmanı bulunmaktadır:
           </p>
           <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>Tercih kaydı:</strong> “Kabul Et” veya “Reddet” seçiminiz tarayıcınızda saklanır; bu kayıt analiz ölçümü yapmaz.
+              <strong>Birinci taraf site istatistikleri (zorunlu güvenlik ve performans ölçümü):</strong> Katalog performansını, en çok görüntülenen ürün/kategorileri, arama sorgularını, cihaz türünü, yaklaşık şehir/ülke bilgisini ve WhatsApp sipariş bağlantısı tıklamalarını kendi Supabase altyapımızda kaydeder. Bu veriler reklam profillemesi için kullanılmaz ve üçüncü taraf reklam ağlarıyla paylaşılmaz. Yaklaşık konum çözümlemesi öncelikle barındırma sağlayıcısının (Vercel) başlıklarından yapılır; gerekirse şifreli (HTTPS) IP konum servisi kullanılabilir. Kayıtlar düzenli olarak (60 gün sonra) otomatik temizlenir.
             </li>
             <li>
-              <strong>Analitik ölçüm:</strong> GA4 yalnızca “Kabul Et” seçiminizden sonra yüklenir. “Reddet” seçerseniz GA4 yüklenmez. Ölçüm, reklam engelleyiciler veya tarayıcı ayarları tarafından engellenebilir.
+              <strong>Google Analytics 4 (onaya bağlı):</strong> “Kabul Et” seçiminizden sonra Google Analytics 4 (GA4), site kullanımını ve trafik kaynaklarını ölçmek için devreye girer. “Reddet” seçerseniz GA4 yüklenmez.
+            </li>
+            <li>
+              <strong>Tercih kaydı:</strong> “Kabul Et” veya “Reddet” seçiminiz tarayıcınızın yerel depolama alanında saklanır.
             </li>
           </ul>
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+          <h2 className="text-lg font-semibold text-gray-900 mb-2">
             3. Çerez Tercihlerinizi Nasıl Yönetebilirsiniz?
           </h2>
           <p className="mb-3">
-            Analitik tercihinizi ilk ziyarette çıkan bilgilendirme bandından belirleyebilirsiniz. Tercihi değiştirmek için tarayıcı depolama alanındaki site verilerini silebilirsiniz; sonraki ziyarette seçim bandı yeniden gösterilir.
+            Google Analytics 4 tercihinizi ilk ziyarette çıkan bilgilendirme bandından belirleyebilirsiniz. Tercihi değiştirmek için tarayıcı depolama alanındaki site verilerini silebilirsiniz; sonraki ziyarette seçim bandı yeniden gösterilir.
           </p>
           <ul className="list-disc pl-5 space-y-2">
             <li>
-              Tarayıcı ayarlarınızdan site verilerini silebilir veya ölçümü engelleyebilirsiniz.
+              Tarayıcı ayarlarınızdan site verilerini silebilir veya üçüncü taraf çerezlerini engelleyebilirsiniz.
             </li>
           </ul>
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+          <h2 className="text-lg font-semibold text-gray-900 mb-2">
             4. Push Bildirimleri
           </h2>
           <p className="mb-3">
@@ -76,11 +82,11 @@ export default function CookiePolicyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+          <h2 className="text-lg font-semibold text-gray-900 mb-2">
             5. İletişim
           </h2>
           <p>
-            Çerez politikamız veya KVKK kapsamındaki haklarınızla ilgili her türlü soru, görüş ve önerileriniz için bizimle doğrudan web sitemizde yer alan iletişim kanalları üzerinden irtibata geçebilirsiniz.
+            Çerez politikamız veya KVKK kapsamındaki haklarınızla ilgili her türlü soru, görüş ve talepleriniz için bizimle doğrudan web sitemizde yer alan iletişim kanalları üzerinden irtibata geçebilirsiniz.
           </p>
         </section>
       </div>

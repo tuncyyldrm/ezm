@@ -3,11 +3,11 @@
 
 import Image from "next/image";
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, PRODUCT_IMAGES_URL } from "@/lib/supabase";
 import { compressImage } from "@/lib/image-compress";
 import { triggerRevalidate } from "@/lib/revalidate-client";
 
-const BUCKET_URL = "https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/product-images";
+const BUCKET_URL = PRODUCT_IMAGES_URL;
 
 type CategoryRecord = {
   id: number;

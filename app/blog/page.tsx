@@ -1,9 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
-import { supabase } from "@/lib/supabase";
+import { supabase, BLOG_IMAGES_URL } from "@/lib/supabase";
 
-const BUCKET_URL =
-  "https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/blog-images";
+const BUCKET_URL = BLOG_IMAGES_URL;
 
 export const revalidate = 60; // 1 dakika otomatik tazeleme (veya admin tetiklemesiyle anlık)
 

@@ -30,9 +30,9 @@ export default function StorefrontShell({
         Ana içeriğe geç
       </a>
       {header}
-      <main id="main-content" className="min-w-0 flex-1 overflow-x-hidden">
+      <div id="main-content" className="min-w-0 flex-1 overflow-x-hidden">
         {children}
-      </main>
+      </div>
       {footer}
       <ScrollToTop />
       <ScrollRestorationManager />

@@ -29,7 +29,7 @@ export default function SocketImage({ src, alt, socketCode }: SocketImageProps) 
 
       {!imgError && isHovered && (
         <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-[999] w-48 bg-white p-2 rounded-xl shadow-2xl border border-gray-100 pointer-events-none animate-in fade-in zoom-in-95 duration-150">
-          <div className="relative w-full h-32 bg-white-50 rounded-lg overflow-hidden flex items-center justify-center">
+          <div className="relative w-full h-32 bg-gray-50 rounded-lg overflow-hidden flex items-center justify-center">
             <Image 
               src={src} 
               alt={`${alt} - Muadil Soket`} 

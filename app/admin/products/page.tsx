@@ -3,10 +3,10 @@
 import Image from "next/image";
 import { useState, useEffect, useCallback, startTransition } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { supabase, PRODUCT_IMAGES_URL } from "@/lib/supabase";
 import { triggerRevalidate } from "@/lib/revalidate-client";
 
-const BUCKET = "https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/product-images";
+const BUCKET = PRODUCT_IMAGES_URL;
 const SIZE = 20;
 
 type CategoryOption = {
@@ -135,7 +135,7 @@ export default function ProductsPage() {
         alert("Ürün silindi ancak görsel dosyası silinemedi.");
       }
 
-      void triggerRevalidate(`/product/${product.sku}`);
+      void triggerRevalidate(`/product/${encodeURIComponent(product.sku)}`);
       void triggerRevalidate("/");
       void triggerRevalidate("/sitemap.xml");
 

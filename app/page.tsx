@@ -1,5 +1,5 @@
-import { supabase } from '@/lib/supabase';
-import { getBaseUrl, getAbsoluteUrl } from '@/lib/site';
+import { supabase, PRODUCT_IMAGES_URL } from '@/lib/supabase';
+import { getBaseUrl, safeJsonLd } from '@/lib/site';
 import SearchBar from '@/components/SearchBar';
 import Link from 'next/link';
 import CategoryImage from '@/components/CategoryImage';
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   },
 };
 
-const STORAGE = 'https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/product-images';
+const STORAGE = PRODUCT_IMAGES_URL;
 const SITE_URL = getBaseUrl();
 
 export default async function HomePage() {
@@ -37,37 +37,20 @@ export default async function HomePage() {
   const cats = (categories || []) as CategoryCard[];
   const productCount = totalProducts || 0;
 
-  // 👑 SEO OPTİMİZASYONU: Arama ve Mağaza şemalarını birleştirip tek seferde basıyoruz
-  const structuredData = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: 'EZM OTO',
-      url: SITE_URL,
-      description: 'Online oto yedek parça kataloğu',
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: getAbsoluteUrl('/search?q={search_term_string}'),
-        'query-input': 'required name=search_term_string',
-      },
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'AutoPartsStore',
-      name: 'EZM OTO',
-      image: `${SITE_URL}/logo.png`, // Varsa logonuzun tam URL'i
-      url: SITE_URL,
-      description: 'OEM ve muadil otomotiv yedek parça ve soket kataloğu.',
-      priceRange: '$$',
-      numberOfItems: productCount
-    }
-  ];
+  // 👑 SEO OPTİMİZASYONU: Ana sayfa WebSite şeması (AutoPartsStore global olarak layout.tsx içinde tanımlı)
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'EZM OTO',
+    url: SITE_URL,
+    description: 'Online oto yedek parça kataloğu',
+  };
 
   return (
     <main className="min-h-screen bg-gray-50">
       <script 
         type="application/ld+json" 
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} 
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }} 
       />
 
       {/* Hero Header */}
@@ -93,7 +76,7 @@ export default async function HomePage() {
               <div className="text-xs text-blue-200 font-medium">Kategori</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-black">{productCount.toLocaleString()}</div>
+              <div className="text-3xl font-black">{productCount.toLocaleString('tr-TR')}</div>
               <div className="text-xs text-blue-200 font-medium">Ürün</div>
             </div>
           </div>
@@ -130,7 +113,7 @@ export default async function HomePage() {
                   className="group bg-white border border-gray-100 rounded-2xl p-4 flex flex-col items-center justify-between text-center shadow-sm hover:shadow-lg hover:border-blue-300 transition-all min-h-[180px]"
                 >
                   {/* 🛠️ ÇÖZÜM: Kapsayıcı kutuyu CategoryImage'in 300x300'lük yapısına göre esnettik, sıkışmayı engelledik */}
-                  <div className="relative w-full aspect-square max-w-[120px] mx-auto mb-2 flex items-center justify-center bg-white-50 rounded-xl overflow-hidden group-hover:scale-105 transition-transform duration-300">
+                  <div className="relative w-full aspect-square max-w-[120px] mx-auto mb-2 flex items-center justify-center bg-gray-50 rounded-xl overflow-hidden group-hover:scale-105 transition-transform duration-300">
                     <CategoryImage slug={cat.slug} name={cat.name} storageUrl={STORAGE} imageUrl={cat.image_url} />
                   </div>
                   <span className="text-xs font-black text-gray-800 uppercase group-hover:text-blue-600 transition-colors line-clamp-2 mt-auto pt-2">

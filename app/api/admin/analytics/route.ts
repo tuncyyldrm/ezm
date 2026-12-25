@@ -127,7 +127,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
   }
 
-  const role = auth.user.app_metadata?.role || auth.user.user_metadata?.role;
+  const role = auth.user.app_metadata?.role;
   if (role !== "admin") {
     return NextResponse.json({ error: "Bu işlem için admin yetkisi gerekir." }, { status: 403 });
   }

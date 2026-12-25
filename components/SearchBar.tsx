@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { supabase, Product } from '@/lib/supabase';
+import { supabase, Product, PRODUCT_IMAGES_URL } from '@/lib/supabase';
 import ProductImage from '@/components/ProductImage';
-import { createTurkishSearchPattern } from '@/lib/search';
+import { createTurkishSearchPattern, sanitizePostgrestValue } from '@/lib/search';
 import { sendAnalyticsEvent } from '@/components/SiteAnalyticsTracker';
 
 export default function SearchBar() {
@@ -16,10 +17,10 @@ export default function SearchBar() {
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsContainerRef = useRef<HTMLDivElement>(null); // 💡 Klavye navigasyonunda otomatik kaydırma için
+  const lastLoggedTermRef = useRef('');
   const router = useRouter();
 
-  const PROJECT_ID = 'erntysmhwfxkrtegirds';
-  const storageUrl = `https://${PROJECT_ID}.supabase.co/storage/v1/object/public/product-images`;
+  const storageUrl = PRODUCT_IMAGES_URL;
 
   // Dışarı tıklayınca kapatma
   useEffect(() => {
@@ -71,10 +72,18 @@ export default function SearchBar() {
       setSelectedIndex(-1);
       
       try {
-        const keywords = trimmed.split(/\s+/);
+        const safeTrimmed = sanitizePostgrestValue(trimmed);
+        if (safeTrimmed.length < 2) {
+          setResults([]);
+          setIsOpen(false);
+          setLoading(false);
+          return;
+        }
+
+        const keywords = safeTrimmed.split(/\s+/).filter(Boolean);
         
         // Sizin yazdığınız, tire esnekliği sağlayan regex mantığı (Tamamen korundu)
-        const flexiblePattern = createTurkishSearchPattern(trimmed).replace(/-/g, '-?');
+        const flexiblePattern = createTurkishSearchPattern(safeTrimmed).replace(/-/g, '-?');
 
         // Paralel sorgular
         const [titleRes, codeRes, brandRes] = await Promise.all([
@@ -105,12 +114,12 @@ export default function SearchBar() {
           })(),
           
           // 3. Marka adında Regex arama
-          // 💡 GÜNCELLEME: inner join tablosunda 'is_active' kontrolü eklendi, pasif ürünler elendi
+          // 💡 GÜNCELLEME: inner join ile hem ürün aktifliği hem marka filtresi çalışır
           (async () => {
-            const brandPattern = createTurkishSearchPattern(trimmed);
+            const brandPattern = createTurkishSearchPattern(safeTrimmed);
             return supabase
               .from('product_vehicles')
-              .select('products!inner(id, sku, title, pin_count, is_active)')
+              .select('brands!inner(name), products!inner(id, sku, title, pin_count, is_active)')
               .eq('products.is_active', true)
               .filter('brands.name', 'imatch', `.*${brandPattern}.*`)
               .limit(3);
@@ -139,7 +148,10 @@ export default function SearchBar() {
 
         setResults(unique);
         setIsOpen(unique.length > 0);
-        sendAnalyticsEvent('search', { term: trimmed, resultCount: unique.length });
+        if (safeTrimmed.length >= 3 && lastLoggedTermRef.current !== safeTrimmed.toLocaleLowerCase('tr-TR')) {
+          lastLoggedTermRef.current = safeTrimmed.toLocaleLowerCase('tr-TR');
+          sendAnalyticsEvent('search', { term: safeTrimmed, resultCount: unique.length });
+        }
       } catch (err) {
         console.error('Arama hatası:', err);
         if (active) setResults([]);
@@ -251,9 +263,14 @@ export default function SearchBar() {
           </div>
 
           {results.map((product, index) => (
-            <div
+            <Link
               key={product.id}
-              onClick={() => handleProductClick(product.sku)}
+              href={`/product/${encodeURIComponent(product.sku)}`}
+              onClick={() => {
+                setIsOpen(false);
+                setQuery('');
+                setSelectedIndex(-1);
+              }}
               onMouseEnter={() => setSelectedIndex(index)}
               className={`flex items-center gap-4 p-3 cursor-pointer border-b border-gray-50 transition-all ${
                 index === selectedIndex ? 'bg-blue-50 border-l-4 border-l-blue-500' : 'hover:bg-gray-50 border-l-4 border-l-transparent'
@@ -274,7 +291,7 @@ export default function SearchBar() {
               <svg className="w-4 h-4 text-gray-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
               </svg>
-            </div>
+            </Link>
           ))}
         </div>
       )}

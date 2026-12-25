@@ -1,11 +1,14 @@
 import { cache } from 'react';
-import { supabase } from '@/lib/supabase';
-import { getBaseUrl } from '@/lib/site';
+import { supabase, PRODUCT_IMAGES_URL } from '@/lib/supabase';
+import { getBaseUrl, safeJsonLd } from '@/lib/site';
 import { notFound } from 'next/navigation';
 import SocketImage from '@/components/SocketImage';
 import ProductImageZoom from '@/components/ProductImageZoom';
 import Link from 'next/link';
 import type { Metadata } from 'next';
+
+// 1 saat sunucu/CDN önbelleği; admin güncellemesinde triggerRevalidate anında yeniler
+export const revalidate = 3600;
 
 interface ProductPageProps {
   params: Promise<{ sku: string }>;
@@ -13,7 +16,7 @@ interface ProductPageProps {
 
 // 💡 RESİM UZANTIN NEYSE BURADAN DEĞİŞTİR ('jpg' veya 'png')
 const IMAGE_EXTENSION = 'jpg'; 
-const STORAGE_URL = 'https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/product-images';
+const STORAGE_URL = PRODUCT_IMAGES_URL;
 const WHATSAPP = '905546588556';
 const SITE_URL = getBaseUrl();
 
@@ -41,6 +44,7 @@ type ProductCategory = {
 type ProductRecord = {
   sku: string;
   title: string;
+  image_url?: string | null;
   pin_count?: number | null;
   categories?: ProductCategory | ProductCategory[] | null;
   is_new?: boolean | null;
@@ -69,7 +73,7 @@ const whatsappMsg = (sku: string, title: string, pin: number, url: string) =>
 const getProductBySku = cache(async (decodedSku: string) => {
   const { data, error } = await supabase
     .from('products')
-    .select('id, sku, title, pin_count, is_new, category_id, categories(id, name, slug), product_codes(code_value, code_type), product_vehicles(brands(name))')
+    .select('id, sku, title, image_url, pin_count, is_new, category_id, categories(id, name, slug), product_codes(code_value, code_type), product_vehicles(brands(name))')
     .ilike('sku', decodedSku)
     .eq('is_active', true)
     .maybeSingle();
@@ -96,7 +100,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const kategoriAdi = categoryInfo?.name || 'Oto Yedek Parça';
   
   // Ürünün tam resim linki oluşturuluyor
-  const img = `${STORAGE_URL}/${p.sku}.${IMAGE_EXTENSION}`; 
+  const img = p.image_url || `${STORAGE_URL}/${p.sku}.${IMAGE_EXTENSION}`; 
   const title = `${p.sku} ${p.title} - ${kategoriAdi}`;
   const desc = `${p.sku} SKU kodlu ${p.title} yedek parça. ${p.pin_count ? `${p.pin_count} PIN soket yapısına sahiptir.` : ''}`;
 
@@ -122,20 +126,19 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { sku } = await params;
   const decoded = decodeURIComponent(sku);
-  const url = `${SITE_URL}/product/${encodeURIComponent(sku)}`;
 
   const product = await getProductBySku(decoded);
 
   if (!product) { notFound(); }
 
-  const p = product as ProductRecord & { categories?: ProductCategory | ProductCategory[] | null; product_codes?: ProductCode[] | null; product_vehicles?: ProductVehicle[] | null; sku: string; title: string; pin_count?: number | null; is_new?: boolean | null; };
+  const p = product as ProductRecord & { categories?: ProductCategory | ProductCategory[] | null; product_codes?: ProductCode[] | null; product_vehicles?: ProductVehicle[] | null; sku: string; title: string; image_url?: string | null; pin_count?: number | null; is_new?: boolean | null; };
   const canonicalUrl = `${SITE_URL}/product/${encodeURIComponent(p.sku)}`;
   const categoryInfo = toCategory(p.categories);
   const oems = filterCodes(p.product_codes, 'OEM');
   const muadils = filterCodes(p.product_codes, 'MUADIL');
   const vehicles = uniqueVehicles(p.product_vehicles);
   const pinCount = Number(p.pin_count) || 0;
-  const img = `${STORAGE_URL}/${p.sku}.${IMAGE_EXTENSION}`;
+  const img = p.image_url || `${STORAGE_URL}/${p.sku}.${IMAGE_EXTENSION}`;
   const whatsapp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(whatsappMsg(p.sku, p.title, pinCount, canonicalUrl))}`;
 
   const schema = {
@@ -146,17 +149,17 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         name: `${p.sku} - ${p.title}`,
         sku: p.sku,
         image: img,
+        url: canonicalUrl,
         description: `${p.title} - EZM OTO Güvencesiyle Kaliteli Oto Yedek Parça çözümleri.`,
         category: categoryInfo?.name,
         brand: { '@type': 'Brand', name: 'EZM OTO' },
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'TRY', availability: 'https://schema.org/InStock', url: canonicalUrl, seller: { '@type': 'Organization', name: 'EZM OTO' } }
       }
     ]
   };
 
   return (
     <main className="min-h-screen bg-gray-50 py-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
 
       <div className="max-w-4xl mx-auto px-4">
         {/* Breadcrumb */}
@@ -177,7 +180,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           <div className="grid grid-cols-1 md:grid-cols-2">
             
             {/* Sol - Görsel Alanı */}
-            <div className="flex flex-col items-center justify-between bg-gradient-to-br from-white-50 to-white p-6 sm:p-8 min-h-[460px] border-b md:border-b-0 md:border-r border-gray-100 relative">
+            <div className="flex flex-col items-center justify-between bg-gradient-to-br from-gray-50 to-white p-6 sm:p-8 min-h-[460px] border-b md:border-b-0 md:border-r border-gray-100 relative">
               {p.is_new && <span className="absolute top-4 left-4 bg-green-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">YENİ ÜRÜN</span>}
               
               <div className="w-full flex-1 flex items-center justify-center min-h-[280px]">
@@ -206,7 +209,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               <h2 className="text-xl font-semibold text-gray-800 mb-2">{p.title}</h2>
               
               <p className="text-sm text-gray-600 mb-4 font-normal">
-                <strong>{p.sku}</strong> referans numaralı bu unit, yüksek kalite standartlarında üretilmiş bir <strong>{categoryInfo?.name || 'oto yedek parça'}</strong> ürünüdür.
+                <strong>{p.sku}</strong> referans numaralı bu ürün, yüksek kalite standartlarında üretilmiş bir <strong>{categoryInfo?.name || 'oto yedek parça'}</strong> ürünüdür.
               </p>
 
               {categoryInfo && (
@@ -223,8 +226,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   </h3>
                   <span className="sr-only">{muadils.join(', ')}</span>
                   <div className="flex flex-wrap gap-2">
-                    {muadils.map((code: string, i: number) => (
-                      <SocketImage key={i} src={`${STORAGE_URL}/${code}.${IMAGE_EXTENSION}`} alt={`${code} muadil yedek parça soketi`} socketCode={code} />
+                    {muadils.map((code: string) => (
+                      <SocketImage key={code} src={`${STORAGE_URL}/${code}.${IMAGE_EXTENSION}`} alt={`${code} muadil yedek parça soketi`} socketCode={code} />
                     ))}
                   </div>
                 </div>
@@ -237,8 +240,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                     <span className="w-1 h-4 bg-blue-500 rounded-full" /> Orijinal OEM Numaraları ({oems.length})
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    {oems.map((code: string, i: number) => (
-                      <span key={i} className="bg-gray-100 text-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg font-mono select-all" title={`${code} orijinal parça numarası`}>{code}</span>
+                    {oems.map((code: string) => (
+                      <span key={code} className="bg-gray-100 text-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg font-mono select-all" title={`${code} orijinal parça numarası`}>{code}</span>
                     ))}
                   </div>
                 </div>
@@ -251,8 +254,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                     <span className="w-1 h-4 bg-green-500 rounded-full" /> Uyumlu Araç Markaları ({vehicles.length})
                   </h3>
                   <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
-                    {vehicles.map((v: string, i: number) => (
-                      <span key={i} className="bg-green-50 text-green-700 text-xs font-medium px-3 py-1.5 rounded-lg border border-green-100">🚗 {v} Uyumlu</span>
+                    {vehicles.map((v: string) => (
+                      <span key={v} className="bg-green-50 text-green-700 text-xs font-medium px-3 py-1.5 rounded-lg border border-green-100">🚗 {v} Uyumlu</span>
                     ))}
                   </div>
                 </div>

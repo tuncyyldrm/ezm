@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getAbsoluteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Hakkımızda | EZM Oto Yedek Parça & Aksesuar',
+  title: 'Hakkımızda',
   description:
     'Isparta merkezli EZM Oto; araç elektrik soketi, tesisat kablosu, sensör, röle ve aydınlatma ürünleri için yedek parça kataloğu ve parça sorgulama desteği sunar.',
   keywords: [
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     'Isparta oto elektrik yedek parça',
   ],
   openGraph: {
-    title: 'Hakkımızda | EZM Oto Yedek Parça & Aksesuar',
+    title: 'Hakkımızda | EZM OTO',
     description:
       'EZM Oto’nun ürün gruplarını, parça sorgulama yaklaşımını ve müşterilerine sunduğu iletişim kanallarını keşfedin.',
     url: getAbsoluteUrl('/hakkimizda'),

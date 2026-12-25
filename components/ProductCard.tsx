@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import ProductImage from '@/components/ProductImage';
+import { PRODUCT_IMAGES_URL } from '@/lib/supabase';
 
 type ProductCode = {
   code_type?: string | null;
@@ -22,7 +23,7 @@ interface ProductCardProps {
   product: ProductRecord;
 }
 
-const STORAGE = 'https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/product-images';
+const STORAGE = PRODUCT_IMAGES_URL;
 
 export default function ProductCard({ product }: ProductCardProps) {
   const codes = product.product_codes ?? [];
@@ -50,7 +51,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       )}
 
       <Link href={productUrl} className="block" title={`${seoTitle} Detayları`}>
-        <div className="relative h-40 flex items-center justify-center bg-white-50 rounded-xl mb-3 overflow-hidden group-hover:scale-[1.02] transition-transform">
+        <div className="relative h-40 flex items-center justify-center bg-gray-50 rounded-xl mb-3 overflow-hidden group-hover:scale-[1.02] transition-transform">
           <ProductImage sku={product.sku} title={`${product.sku} yedek parça soket görseli`} storageUrl={STORAGE} />
           {pin > 0 && (
             <span className="absolute top-2 right-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
@@ -83,8 +84,8 @@ export default function ProductCard({ product }: ProductCardProps) {
             <span className="sr-only">Muadil Parça Kodları: {sockets.join(', ')}</span>
             
             <div className="flex flex-wrap gap-1.5">
-              {sockets.slice(0, 4).map((code: string, i: number) => (
-                <SocketChip key={i} code={code} />
+              {sockets.slice(0, 4).map((code: string) => (
+                <SocketChip key={code} code={code} />
               ))}
               {sockets.length > 4 && (
                 <span className="text-[10px] text-gray-400 self-center">+{sockets.length - 4}</span>
@@ -125,7 +126,7 @@ function SocketChip({ code }: { code: string }) {
 
       {show && (
         <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-50 w-36 bg-white p-2 rounded-xl shadow-xl border border-gray-100">
-          <div className="relative w-full h-24 bg-white-50 rounded-lg flex items-center justify-center overflow-hidden">
+          <div className="relative w-full h-24 bg-gray-50 rounded-lg flex items-center justify-center overflow-hidden">
             <Image
               src={`${STORAGE}/${code}.jpg`}
               alt={`${code} muadil soket parça önizlemesi`}

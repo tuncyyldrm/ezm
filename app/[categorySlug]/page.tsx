@@ -1,6 +1,6 @@
 import { cache } from 'react';
-import { supabase } from '@/lib/supabase';
-import { getBaseUrl } from '@/lib/site';
+import { supabase, PRODUCT_IMAGES_URL } from '@/lib/supabase';
+import { getBaseUrl, safeJsonLd } from '@/lib/site';
 import { notFound } from 'next/navigation';
 import CategoryClient from '@/components/CategoryClient';
 import Link from 'next/link';
@@ -13,7 +13,7 @@ interface CategoryPageProps {
   params: Promise<{ categorySlug: string }>;
 }
 
-const STORAGE_URL = 'https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/product-images';
+const STORAGE_URL = PRODUCT_IMAGES_URL;
 const SITE_URL = getBaseUrl();
 
 interface ProductCode {
@@ -86,7 +86,7 @@ export async function generateStaticParams() {
 const getCategoryBySlug = cache(async (slug: string) => {
   const { data, error } = await supabase
     .from('categories')
-    .select('id, name, parent_id')
+    .select('id, name, parent_id, image_url')
     .eq('slug', slug)
     .eq('is_active', true)
     .maybeSingle();
@@ -104,9 +104,9 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
   
   const category = await getCategoryBySlug(slug);
 
-  if (!category) return { title: 'Kategori Bulunamadı' };
+  if (!category) return { title: 'Kategori Bulunamadı', robots: { index: false, follow: false } };
 
-  const categoryImage = `https://erntysmhwfxkrtegirds.supabase.co/storage/v1/object/public/product-images/${slug}.jpg`;
+  const categoryImage = category.image_url || `${STORAGE_URL}/${slug}.jpg`;
 
   const title = `${category.name} Yedek Parça`;
   const description = `${category.name} kategorisinde OEM ve muadil oto yedek parçalar.`;
@@ -146,9 +146,9 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       .select('id, sku, title, image_url, pin_count, is_new, category_id, product_codes(code_value, code_type), product_vehicles(brands(name))')
       .eq('category_id', category.id)
       .eq('is_active', true)
-      .order('sku', { ascending: true })
       .order('is_new', { ascending: false })
-      .order('title', { ascending: true }),
+      .order('title', { ascending: true })
+      .order('sku', { ascending: true }),
 
     category.parent_id 
       ? supabase.from('categories').select('id, name, slug').eq('id', category.parent_id).eq('is_active', true).maybeSingle()
@@ -168,20 +168,25 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         description: `${category.name} kategorisinde ${products.length} ürün`,
         url: currentUrl,
         numberOfItems: products.length,
-        itemListElement: products.slice(0, 20).map((p, i: number) => ({
-          '@type': 'ListItem',
-          position: i + 1,
-          item: {
-            '@type': 'Product',
-            name: p.title,
-            sku: p.sku,
-            image: p.image_url || `${STORAGE_URL}/${p.sku}.jpg`,
-            ...(p.pin_count > 0 && { additionalProperty: { '@type': 'PropertyValue', name: 'PIN', value: p.pin_count } }),
-            ...(p.product_codes.length > 0 && {
-              identifier: p.product_codes.map((c) => ({ '@type': 'PropertyValue', name: c.code_type, value: c.code_value }))
-            })
-          }
-        }))
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: products.length,
+          itemListElement: products.slice(0, 20).map((p, i: number) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            url: `${baseUrl}/product/${encodeURIComponent(p.sku)}`,
+            item: {
+              '@type': 'Product',
+              name: p.title,
+              sku: p.sku,
+              image: p.image_url || `${STORAGE_URL}/${p.sku}.jpg`,
+              ...(p.pin_count > 0 && { additionalProperty: { '@type': 'PropertyValue', name: 'PIN', value: p.pin_count } }),
+              ...(p.product_codes.length > 0 && {
+                identifier: p.product_codes.map((c) => ({ '@type': 'PropertyValue', name: c.code_type, value: c.code_value }))
+              })
+            }
+          }))
+        }
       },
       {
         '@type': 'BreadcrumbList',
@@ -196,7 +201,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Breadcrumb */}

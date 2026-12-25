@@ -20,3 +20,10 @@ export function createTurkishSearchPattern(value: string): string {
     .replace(/[u]/g, "[uUüÜ]")
     .replace(/[o]/g, "[oOöÖ]");
 }
+
+/**
+ * PostgREST `.or()` sözdizimini bozabilecek ayırıcı karakterleri temizler.
+ */
+export function sanitizePostgrestValue(value: string): string {
+  return value.replace(/[,()"'\\]/g, " ").replace(/\s+/g, " ").trim();
+}

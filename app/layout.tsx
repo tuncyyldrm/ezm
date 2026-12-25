@@ -3,7 +3,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
-import { getBaseUrl } from '@/lib/site';
+import { getBaseUrl, safeJsonLd } from '@/lib/site';
+import { SUPABASE_URL } from '@/lib/supabase';
 import ConsentGoogleAnalytics from "@/components/ConsentGoogleAnalytics";
 import SiteAnalyticsTracker from "@/components/SiteAnalyticsTracker";
 import PushSubscriptionControl from "@/components/PushSubscriptionControl";
@@ -62,8 +63,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/android-chrome-512x512.png",
-        width: 1200,
-        height: 630,
+        width: 512,
+        height: 512,
         alt: "EZM OTO",
       },
     ],
@@ -108,7 +109,7 @@ const globalStoreSchema = {
   image: `${getBaseUrl()}/android-chrome-512x512.png`,
   address: {
     "@type": "PostalAddress",
-    streetAddress: "Yedek Parça Sanayi Sitesi",
+    streetAddress: "Yeni Sanayi Sitesi",
     addressLocality: "Merkez",
     addressRegion: "Isparta",
     addressCountry: "TR",
@@ -144,18 +145,18 @@ export default function RootLayout({
       <head>
         <link
           rel="preconnect"
-          href="https://erntysmhwfxkrtegirds.supabase.co"
+          href={SUPABASE_URL}
         />
 
         <link
           rel="dns-prefetch"
-          href="https://erntysmhwfxkrtegirds.supabase.co"
+          href={SUPABASE_URL}
         />
 
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(globalStoreSchema),
+            __html: safeJsonLd(globalStoreSchema),
           }}
         />
       </head>
@@ -243,6 +244,9 @@ export default function RootLayout({
                     </Link>
                     <Link href="/iletisim" className="text-xs text-gray-500 transition-colors hover:text-blue-600">
                       İletişim
+                    </Link>
+                    <Link href="/cerez-politikasi" className="text-xs text-gray-500 transition-colors hover:text-blue-600">
+                      Çerez Politikası
                     </Link>
                     <Link href="/soket" className="text-xs text-gray-400 transition-colors hover:text-blue-600">
                       Soket
