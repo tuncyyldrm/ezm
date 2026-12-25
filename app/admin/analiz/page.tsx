@@ -28,7 +28,11 @@ type AnalyticsReport = {
 };
 
 const numberFormat = new Intl.NumberFormat("tr-TR");
-const dateFormat = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
+const dateFormat = new Intl.DateTimeFormat("tr-TR", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
 
 function RankingCard({
   title,
@@ -112,7 +116,9 @@ export default function AnalyticsPage() {
     setError("");
 
     try {
-      const res = await fetch(`/api/admin/analytics?period=${selectedPeriod}`);
+      const res = await fetch(`/api/admin/analytics?period=${selectedPeriod}`, {
+        cache: "no-store",
+      });
       const data = await res.json();
 
       if (!res.ok) {
@@ -129,7 +135,10 @@ export default function AnalyticsPage() {
   }, []);
 
   useEffect(() => {
-    loadData(period);
+    const timer = window.setTimeout(() => {
+      void loadData(period);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [period, loadData]);
 
   const daily = report?.daily ?? [];
