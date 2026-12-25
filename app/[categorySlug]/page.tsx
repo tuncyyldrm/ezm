@@ -146,9 +146,9 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       .select('id, sku, title, image_url, pin_count, is_new, category_id, product_codes(code_value, code_type), product_vehicles(brands(name))')
       .eq('category_id', category.id)
       .eq('is_active', true)
+      .order('sku', { ascending: true })
       .order('is_new', { ascending: false })
-      .order('title', { ascending: true })
-      .order('sku', { ascending: true }),
+      .order('title', { ascending: true }),
 
     category.parent_id 
       ? supabase.from('categories').select('id, name, slug').eq('id', category.parent_id).eq('is_active', true).maybeSingle()
